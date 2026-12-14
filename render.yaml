@@ -7,11 +7,17 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     plan: free
-    region: ohio # oregon dava 429 na Open-Meteo (IP de saída compartilhado)
+    region: ohio
     healthCheckPath: /actuator/health
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: postgres
+      # A Open-Meteo recusa (429) os IPs de saída compartilhados do Render grátis:
+      # a consulta passa pelo painel na Vercel, que só repassa.
+      - key: ALERTA_OPENMETEOURL
+        value: https://alerta-chuva-recife.vercel.app/api/clima/previsao
+      - key: ALERTA_MARINEURL
+        value: https://alerta-chuva-recife.vercel.app/api/clima/mare
       - key: DATABASE_URL        # a string do Neon como vem: postgresql://usuario:senha@host/banco?sslmode=require
         sync: false
       - key: DATABASE_USER

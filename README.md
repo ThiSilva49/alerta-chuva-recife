@@ -124,6 +124,8 @@ O monitoramento roda sozinho: a API busca a previsão a cada 30 min (`alerta.int
 
 O plano grátis do Render desliga a API depois de uns 15 min sem visitas; o passo 4 evita isso. O GitHub pausa jobs agendados de repositórios sem atividade há 60 dias: se acontecer, reative em *Actions*.
 
+**Cota da Open-Meteo.** O Render grátis sai para a internet por IPs compartilhados com muitos outros serviços, e a Open-Meteo limita o uso diário por IP: de lá, as consultas voltavam com `429 Daily API request limit exceeded`. Por isso a API busca a previsão pelo painel na Vercel, que só repassa a consulta ([`/api/clima/previsao`](frontend/src/app/api/clima/previsao/route.ts) e [`/api/clima/mare`](frontend/src/app/api/clima/mare/route.ts), com os parâmetros permitidos fixos). O caminho fica em `ALERTA_OPENMETEOURL` e `ALERTA_MARINEURL` no [`render.yaml`](render.yaml); localmente a API vai direto na Open-Meteo.
+
 ## Estrutura
 
 ```
@@ -136,6 +138,7 @@ backend/
   src/main/resources/db/migration/   esquema e bairros (Flyway)
 frontend/
   src/components/   Painel, Mapa, GraficoBairro, Simulador
+  src/app/api/clima/ repasse das consultas à Open-Meteo (usado pela API no Render)
   src/lib/          cliente da API e cores dos níveis
 ```
 
