@@ -32,7 +32,7 @@ Open-Meteo Marine   ─┤   Spring Boot (Java 21)                     Next.js +
 | Backend | Java 21, Spring Boot 4, Spring Data JPA, Flyway, RestClient, Bean Validation, SSE |
 | Banco | H2 em arquivo (para rodar sem instalar nada) ou PostgreSQL (perfil `postgres`) |
 | Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4, Leaflet, Recharts |
-| Qualidade | 19 testes (JUnit 5, AssertJ, MockMvc, MockRestServiceServer), ESLint, GitHub Actions |
+| Qualidade | 22 testes (JUnit 5, AssertJ, MockMvc, MockRestServiceServer), ESLint, GitHub Actions |
 | Infra | Docker e Docker Compose |
 
 Todos os bairros vão numa **única chamada** à Open-Meteo (a API aceita várias coordenadas de uma vez). Se a fonte cair, o sistema mantém a última avaliação e mostra o erro em `/api/status`; sem dado de maré, o cálculo segue sem esse agravante.
@@ -116,8 +116,8 @@ O monitoramento roda sozinho: a API busca a previsão a cada 30 min (`alerta.int
 
 1. **Neon**: crie um projeto e copie host, banco, usuário e senha.
 2. **Render**: *New > Blueprint*, escolha este repositório e preencha:
-   - `DATABASE_URL` = `jdbc:postgresql://<host>/<banco>?sslmode=require`
-   - `DATABASE_USER` e `DATABASE_PASSWORD`
+   - `DATABASE_URL` = a string de conexão do Neon, do jeito que ela vem (`postgresql://usuario:senha@host/banco?sslmode=require`); a API converte sozinha para JDBC
+   - `DATABASE_USER` e `DATABASE_PASSWORD`: opcionais quando a URL já traz usuário e senha
    - `ALERTA_CORS_ORIGENS` = endereço do painel na Vercel (pode ajustar depois do passo 3)
 3. **Vercel**: importe o repositório, *Root Directory* = `frontend` e a variável `NEXT_PUBLIC_API_URL` = endereço da API no Render.
 4. **GitHub**: em *Settings > Secrets and variables > Actions > Variables*, crie `API_URL` com o endereço da API no Render.

@@ -12,7 +12,7 @@ services:
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: postgres
-      - key: DATABASE_URL        # ex.: jdbc:postgresql://ep-xxx.neon.tech/neondb?sslmode=require
+      - key: DATABASE_URL        # a string do Neon como vem: postgresql://usuario:senha@host/banco?sslmode=require
         sync: false
       - key: DATABASE_USER
         sync: false
