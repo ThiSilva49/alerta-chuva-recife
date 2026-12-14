@@ -1,0 +1,40 @@
+services:
+  banco:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: alerta_chuva
+      POSTGRES_USER: alerta
+      POSTGRES_PASSWORD: alerta
+    volumes:
+      - dados-banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alerta -d alerta_chuva"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DATABASE_URL: jdbc:postgresql://banco:5432/alerta_chuva
+      DATABASE_USER: alerta
+      DATABASE_PASSWORD: alerta
+      ALERTA_CORS_ORIGENS: http://localhost:3000
+    ports:
+      - "8080:8080"
+    depends_on:
+      banco:
+        condition: service_healthy
+
+  painel:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8080
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  dados-banco:

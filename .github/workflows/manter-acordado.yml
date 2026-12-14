@@ -1,0 +1,18 @@
+name: Manter API acordada
+
+# O plano grátis do Render desliga a API depois de ~15 min sem visitas, e desligada
+# ela não busca a previsão. Este job chama a API a cada 10 min para ela continuar no ar.
+# Configure a URL em Settings > Secrets and variables > Actions > Variables > API_URL.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: vars.API_URL != ''
+    steps:
+      - name: Chamar a API
+        run: curl -fsS --retry 3 --retry-delay 20 --max-time 90 "${{ vars.API_URL }}/actuator/health"

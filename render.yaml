@@ -1,0 +1,22 @@
+# Blueprint do Render: cria a API a partir do Dockerfile do backend.
+# As variáveis marcadas com sync: false são preenchidas no painel do Render.
+services:
+  - type: web
+    name: alerta-chuva-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: oregon
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: postgres
+      - key: DATABASE_URL        # ex.: jdbc:postgresql://ep-xxx.neon.tech/neondb?sslmode=require
+        sync: false
+      - key: DATABASE_USER
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: ALERTA_CORS_ORIGENS # endereço do painel na Vercel
+        sync: false
