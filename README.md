@@ -4,7 +4,7 @@ Painel que estima, **bairro a bairro**, o risco de **alagamento** e de **desliza
 
 No Recife, chuva forte com maré alta é o que alaga a cidade: os canais e rios não conseguem escoar para o mar. Nos morros, o perigo vem da chuva acumulada de vários dias, que encharca o solo das encostas. O projeto junta essas duas leituras num mapa que se atualiza sozinho.
 
-![Simulador com o cenário "pancada forte": bairros de planície em alerta máximo, morros em atenção](docs/simulador.jpg)
+![Passo a passo de boas-vindas destacando o mapa, com o simulador no cenário "pancada forte": bairros de planície em alerta máximo, morros em atenção](docs/tutorial.jpg)
 
 > Projeto de portfólio. **Não é um alerta oficial.** Em emergência, ligue para a Defesa Civil do Recife: 0800 081 3400 ou 199.
 
@@ -16,6 +16,8 @@ No Recife, chuva forte com maré alta é o que alaga a cidade: os canais e rios 
 - **Atualização automática**: o backend busca a previsão a cada 30 min, grava o histórico e avisa o navegador por **Server-Sent Events**, sem a página precisar ficar perguntando.
 - **Simulador "e se chovesse X?"**: controles de chuva e maré, mais cenários prontos (pancada forte, semana de inverno, temporal com maré alta), passando pelo mesmo cálculo do monitoramento real. Serve para entender o modelo e para demonstrar o painel na época seca.
 - **Passo a passo de boas-vindas**: na primeira visita a tela escurece e um tutorial de 10 passos destaca cada parte do painel, com uma seta apontando o que está sendo explicado. Dá para pular a qualquer momento (botão ou Esc) e rever pelo botão "Como funciona".
+
+![Simulador com o cenário "pancada forte": bairros de planície em alerta máximo, morros em atenção](docs/simulador.jpg)
 
 ## Arquitetura
 
