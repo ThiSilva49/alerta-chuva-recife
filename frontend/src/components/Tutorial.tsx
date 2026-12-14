@@ -29,6 +29,16 @@ const DISTANCIA = 72; // espaço entre o recorte e o cartão, onde passa a seta
 const LARGURA_CARTAO = 320;
 const MARGEM = 16;
 
+/**
+ * Em tela estreita (o layout empilha abaixo de 1024 px), um alvo mais alto que boa
+ * parte da tela (a lista de bairros, o simulador) é destacado só pelo começo:
+ * sobra espaço escuro para o cartão e a seta logo abaixo.
+ */
+function alvoAlto(r: DOMRect) {
+  return window.innerWidth < 1024 && r.height > window.innerHeight * 0.6;
+}
+const ALTURA_RECORTE_ALTO = 0.42; // fração da altura da tela
+
 function caixaDo(alvo: string | undefined): Caixa | null {
   if (!alvo) return null;
   const el = document.querySelector<HTMLElement>(`[data-tour="${alvo}"]`);
@@ -39,7 +49,9 @@ function caixaDo(alvo: string | undefined): Caixa | null {
   const x = Math.max(r.left - FOLGA, 4);
   const y = Math.max(r.top - FOLGA, 4);
   const w = Math.min(r.right + FOLGA, window.innerWidth - 4) - x;
-  const h = Math.min(r.bottom + FOLGA, window.innerHeight - 4) - y;
+  const fundo = alvoAlto(r) ? r.top + window.innerHeight * ALTURA_RECORTE_ALTO : r.bottom + FOLGA;
+  const h = Math.min(fundo, window.innerHeight - 4) - y;
+  if (h < 24) return null; // fora da tela: espera a rolagem trazer o alvo
   return { x, y, w, h };
 }
 
@@ -130,7 +142,9 @@ export default function Tutorial({ passos, aoFechar }: Props) {
     const t = setTimeout(() => {
       if (!passo.alvo) return;
       const el = document.querySelector<HTMLElement>(`[data-tour="${passo.alvo}"]`);
-      el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (!el) return;
+      // alvo alto: o começo dele no topo da tela; os outros, só o necessário para aparecer
+      el.scrollIntoView({ block: alvoAlto(el.getBoundingClientRect()) ? "start" : "nearest", behavior: "smooth" });
     }, 60);
     return () => clearTimeout(t);
   }, [passo]);
