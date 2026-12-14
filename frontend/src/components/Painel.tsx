@@ -18,6 +18,9 @@ import {
 import { NIVEIS, ORDEM_NIVEIS, TERRENOS, formatarHora, formatarMm } from "@/lib/niveis";
 import GraficoBairro from "./GraficoBairro";
 import Simulador, { CENARIOS } from "./Simulador";
+import Tutorial, { type PassoTutorial } from "./Tutorial";
+
+const TUTORIAL_VISTO = "alerta-chuva:tutorial-visto";
 
 // o Leaflet mexe em window ao ser importado: só pode carregar no navegador
 const Mapa = dynamic(() => import("./Mapa"), {
@@ -60,6 +63,29 @@ export default function Painel() {
   const [parametros, setParametros] = useState<ParametrosSimulacao>(CENARIOS[1].p);
   const [simulacao, setSimulacao] = useState<RiscoBase[] | null>(null);
   const [versao, setVersao] = useState(0); // muda quando o servidor avisa de rodada nova
+  const [tutorialAberto, setTutorialAberto] = useState(false);
+
+  // na primeira visita o passo a passo abre sozinho, depois que a página e o mapa aparecem
+  useEffect(() => {
+    let visto = true;
+    try {
+      visto = localStorage.getItem(TUTORIAL_VISTO) !== null;
+    } catch {
+      // navegador sem localStorage: não abre sozinho
+    }
+    if (visto) return;
+    const t = setTimeout(() => setTutorialAberto(true), 600);
+    return () => clearTimeout(t);
+  }, []);
+
+  const fecharTutorial = useCallback(() => {
+    setTutorialAberto(false);
+    try {
+      localStorage.setItem(TUTORIAL_VISTO, "1");
+    } catch {}
+  }, []);
+
+  const passosTutorial = useMemo(() => criarPassos(setModo), []);
 
   // risco real
   useEffect(() => {
@@ -138,7 +164,7 @@ export default function Painel() {
           <p className="text-xs text-tinta-suave">Risco de alagamento e deslizamento por bairro, a partir da chuva e da maré</p>
         </div>
 
-        <nav className="flex rounded-lg bg-papel p-1 text-sm" aria-label="Modo">
+        <nav data-tour="modo" className="flex rounded-lg bg-papel p-1 text-sm" aria-label="Modo">
           {(["agora", "simular"] as Modo[]).map((m) => (
             <button
               key={m}
@@ -151,7 +177,7 @@ export default function Painel() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 text-xs text-tinta-suave">
+        <div data-tour="status" className="ml-auto flex items-center gap-2 text-xs text-tinta-suave">
           {modo === "agora" ? (
             <>
               <span className={`size-2 rounded-full ${aoVivo ? "bg-[#2b8a5e] animate-pulse" : "bg-[#9aa7b4]"}`} aria-hidden />
@@ -162,14 +188,22 @@ export default function Painel() {
             <span className="rounded bg-[#fdf3dc] px-2 py-0.5 font-medium text-[#8a5a12]">Cenário simulado, não é previsão</span>
           )}
         </div>
+
+        <button
+          onClick={() => setTutorialAberto(true)}
+          className="flex items-center gap-1.5 rounded-lg border border-linha px-3 py-1.5 text-xs font-medium text-tinta-suave transition hover:border-mar hover:text-mar"
+        >
+          <span className="grid size-4 place-items-center rounded-full border border-current text-[10px] font-bold" aria-hidden>?</span>
+          Como funciona
+        </button>
       </header>
 
       {erro && <div className="border-b border-[#f3c5c7] bg-[#fbe1e2] px-5 py-2 text-sm text-[#8c1c22]">{erro}</div>}
 
       <main className="grid flex-1 grid-cols-1 lg:min-h-0 lg:grid-cols-[1fr_420px]">
-        <section className="relative h-[55vh] lg:h-auto" aria-label="Mapa de risco">
+        <section data-tour="mapa" className="relative h-[55vh] lg:h-auto" aria-label="Mapa de risco">
           <Mapa riscos={riscos} selecionado={selecionado} aoSelecionar={selecionar} />
-          <div className="pointer-events-none absolute bottom-4 left-4 z-[500] rounded-lg bg-white/95 px-3 py-2 text-xs shadow">
+          <div data-tour="legenda" className="pointer-events-none absolute bottom-4 left-4 z-[500] rounded-lg bg-white/95 px-3 py-2 text-xs shadow">
             {ORDEM_NIVEIS.map((c) => (
               <div key={c} className="flex items-center gap-2">
                 <span className="size-2.5 rounded-full" style={{ background: NIVEIS[c].cor }} />
@@ -180,7 +214,7 @@ export default function Painel() {
         </section>
 
         <aside className="flex flex-col gap-4 overflow-y-auto border-l border-linha bg-white p-5">
-          <div className="grid grid-cols-4 gap-2">
+          <div data-tour="totais" className="grid grid-cols-4 gap-2">
             {ORDEM_NIVEIS.map((c) => (
               <div key={c} className="rounded-lg px-2 py-2 text-center" style={{ background: NIVEIS[c].fundo }}>
                 <div className="font-mono text-2xl font-bold tabular-nums" style={{ color: NIVEIS[c].cor }}>
@@ -191,7 +225,11 @@ export default function Painel() {
             ))}
           </div>
 
-          {modo === "simular" && <Simulador valor={parametros} aoMudar={setParametros} />}
+          {modo === "simular" && (
+            <div data-tour="simulador">
+              <Simulador valor={parametros} aoMudar={setParametros} />
+            </div>
+          )}
 
           {escolhido && (
             <article className="rounded-xl border border-linha p-4">
@@ -246,7 +284,7 @@ export default function Painel() {
             </article>
           )}
 
-          <div>
+          <div data-tour="lista">
             <div className="mb-2 flex items-center justify-between">
               <h2 className="text-sm font-semibold">Bairros {modo === "agora" ? "por gravidade" : "no cenário"}</h2>
               <select
@@ -286,8 +324,138 @@ export default function Painel() {
           </footer>
         </aside>
       </main>
+
+      {tutorialAberto && <Tutorial passos={passosTutorial} aoFechar={fecharTutorial} />}
     </div>
   );
+}
+
+function Cor({ codigo }: { codigo: CodigoNivel }) {
+  return <span className="mr-1.5 inline-block size-2.5 rounded-full align-middle" style={{ background: NIVEIS[codigo].cor }} aria-hidden />;
+}
+
+function criarPassos(setModo: (m: Modo) => void): PassoTutorial[] {
+  const agora = () => setModo("agora");
+  return [
+    {
+      titulo: "Bem-vindo ao Alerta Chuva Recife",
+      texto: (
+        <>
+          <p>
+            A cada 30 minutos o painel estima o risco de <strong className="text-tinta">alagamento</strong> e de{" "}
+            <strong className="text-tinta">deslizamento</strong> em 36 bairros do Recife, juntando a chuva que já caiu, a
+            que está prevista e a maré.
+          </p>
+          <p>São poucos passos. Dá para pular quando quiser.</p>
+        </>
+      ),
+      aoEntrar: agora,
+    },
+    {
+      alvo: "mapa",
+      titulo: "O mapa dos bairros",
+      texto: (
+        <p>
+          Cada bolinha é um bairro, pintada com a cor do risco. <strong className="text-tinta">Clique numa</strong> para
+          ver quanto choveu, a previsão e o gráfico de chuva e maré daquele bairro.
+        </p>
+      ),
+      aoEntrar: agora,
+    },
+    {
+      alvo: "legenda",
+      titulo: "O que cada cor quer dizer",
+      texto: (
+        <ul className="space-y-1">
+          <li><Cor codigo="NORMAL" /><strong className="text-tinta">Normal</strong>: nada fora do comum.</li>
+          <li><Cor codigo="ATENCAO" /><strong className="text-tinta">Atenção</strong>: a chuva começa a pesar.</li>
+          <li><Cor codigo="ALERTA" /><strong className="text-tinta">Alerta</strong>: alagamento ou deslizamento provável.</li>
+          <li><Cor codigo="ALERTA_MAXIMO" /><strong className="text-tinta">Alerta máximo</strong>: risco alto, evite a área.</li>
+        </ul>
+      ),
+      aoEntrar: agora,
+    },
+    {
+      alvo: "totais",
+      titulo: "A cidade num relance",
+      texto: <p>Quantos bairros estão em cada nível neste momento.</p>,
+      aoEntrar: agora,
+    },
+    {
+      alvo: "lista",
+      titulo: "Bairros do mais grave ao mais tranquilo",
+      texto: (
+        <p>
+          A lista começa pelos piores. O filtro separa por terreno: <strong className="text-tinta">planície e orla</strong>{" "}
+          costumam alagar, <strong className="text-tinta">morros</strong> correm risco de deslizar.
+        </p>
+      ),
+      aoEntrar: agora,
+    },
+    {
+      titulo: "Como o risco é calculado",
+      texto: (
+        <>
+          <p>
+            <strong className="text-tinta">Alagamento</strong>: chuva das últimas 3 h somada à prevista para as próximas 6 h.
+            Na planície e na orla, maré alta piora o quadro, porque a água demora a escoar para o mar.
+          </p>
+          <p>
+            <strong className="text-tinta">Deslizamento</strong>: chuva acumulada em 3 dias mais a prevista para 24 h, só nos
+            morros. Solo encharcado escorrega.
+          </p>
+          <p>O bairro fica com o nível mais grave dos dois.</p>
+        </>
+      ),
+      aoEntrar: agora,
+    },
+    {
+      alvo: "status",
+      titulo: "Atualiza sozinho",
+      texto: (
+        <p>
+          Com <strong className="text-tinta">Ao vivo</strong> aceso, o painel muda assim que chega dado novo, sem recarregar a
+          página. Ao lado fica a hora da última atualização.
+        </p>
+      ),
+      aoEntrar: agora,
+    },
+    {
+      alvo: "modo",
+      titulo: "Agora ou Simular",
+      texto: (
+        <p>
+          <strong className="text-tinta">Agora</strong> mostra o risco real, com a previsão do momento.{" "}
+          <strong className="text-tinta">Simular</strong> deixa você inventar uma chuva e ver como a cidade reagiria.
+        </p>
+      ),
+      aoEntrar: agora,
+    },
+    {
+      alvo: "simulador",
+      titulo: "Teste um cenário",
+      texto: (
+        <p>
+          Escolha um cenário pronto, como &ldquo;Temporal + maré alta&rdquo;, ou ajuste os controles. O mapa recalcula na hora.
+          Nada disso é gravado nem vira previsão.
+        </p>
+      ),
+      aoEntrar: () => setModo("simular"),
+    },
+    {
+      titulo: "Pronto!",
+      texto: (
+        <>
+          <p>
+            Este é um projeto de portfólio, não um alerta oficial. Em emergência, ligue para a Defesa Civil do Recife:{" "}
+            <strong className="text-tinta">0800 081 3400</strong> ou <strong className="text-tinta">199</strong>.
+          </p>
+          <p>Para rever este passo a passo, use o botão &ldquo;Como funciona&rdquo; no topo.</p>
+        </>
+      ),
+      aoEntrar: agora,
+    },
+  ];
 }
 
 function Indicadores({ r }: { r: RiscoBairro }) {

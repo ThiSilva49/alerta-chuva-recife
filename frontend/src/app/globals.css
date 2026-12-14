@@ -20,3 +20,34 @@ body {
   font-family: var(--font-sans);
   background: #e9eef2;
 }
+
+/* Tutorial: o cartão sobe e aparece, a seta se desenha do cartão até o alvo */
+@keyframes tutorial-entrar {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tutorial-desenhar {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes tutorial-ponta {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.tutorial-cartao {
+  animation: tutorial-entrar 280ms ease-out both;
+}
+.tutorial-ponta {
+  opacity: 0;
+  animation: tutorial-ponta 160ms 640ms ease-out forwards;
+}
+.tutorial-seta {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: tutorial-desenhar 520ms 180ms ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-cartao { animation: none; }
+  .tutorial-seta { animation: none; stroke-dashoffset: 0; }
+  .tutorial-ponta { animation: none; opacity: 1; }
+}

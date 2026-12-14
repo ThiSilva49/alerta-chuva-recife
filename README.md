@@ -15,6 +15,7 @@ No Recife, chuva forte com maré alta é o que alaga a cidade: os canais e rios 
 - **Gráfico de chuva e maré** das 24 h antes e depois de agora, na mesma linha do tempo.
 - **Atualização automática**: o backend busca a previsão a cada 30 min, grava o histórico e avisa o navegador por **Server-Sent Events**, sem a página precisar ficar perguntando.
 - **Simulador "e se chovesse X?"**: controles de chuva e maré, mais cenários prontos (pancada forte, semana de inverno, temporal com maré alta), passando pelo mesmo cálculo do monitoramento real. Serve para entender o modelo e para demonstrar o painel na época seca.
+- **Passo a passo de boas-vindas**: na primeira visita a tela escurece e um tutorial de 10 passos destaca cada parte do painel, com uma seta apontando o que está sendo explicado. Dá para pular a qualquer momento (botão ou Esc) e rever pelo botão "Como funciona".
 
 ## Arquitetura
 
@@ -137,7 +138,7 @@ backend/
     api/      controllers REST, simulação e SSE
   src/main/resources/db/migration/   esquema e bairros (Flyway)
 frontend/
-  src/components/   Painel, Mapa, GraficoBairro, Simulador
+  src/components/   Painel, Mapa, GraficoBairro, Simulador, Tutorial
   src/app/api/clima/ repasse das consultas à Open-Meteo (usado pela API no Render)
   src/lib/          cliente da API e cores dos níveis
 ```
