@@ -45,8 +45,8 @@ class OpenMeteoClimaProviderTest {
 	@Test
 	void buscaTodosOsBairrosNumaChamadaSoEMantemAOrdem() {
 		servidor.expect(requestTo(org.hamcrest.Matchers.startsWith("http://chuva.teste/v1/forecast")))
-			.andExpect(queryParam("latitude", "-8.05%2C-8.12"))
-			.andExpect(queryParam("longitude", "-34.9%2C-34.94"))
+			.andExpect(queryParam("latitude", "-8.05%2C-8.1"))
+			.andExpect(queryParam("longitude", "-34.9%2C-34.95"))
 			.andExpect(queryParam("hourly", "precipitation"))
 			.andRespond(withSuccess("""
 					[
@@ -61,6 +61,24 @@ class OpenMeteoClimaProviderTest {
 		assertThat(r.get(10L).valores()).containsExactly(0.5, 2.0);
 		assertThat(r.get(20L).valores()).containsExactly(7.1, 0.0);
 		assertThat(r.get(20L).horas()).first().isEqualTo(LocalDateTime.of(2026, 12, 14, 0, 0));
+		servidor.verify();
+	}
+
+	@Test
+	void bairrosVizinhosDividemOMesmoPontoDaGrade() {
+		// Torre e Madalena caem no mesmo ponto (-8.05, -34.9): um pedido só, mesma série para os dois
+		servidor.expect(requestTo(org.hamcrest.Matchers.startsWith("http://chuva.teste/")))
+			.andExpect(queryParam("latitude", "-8.05"))
+			.andExpect(queryParam("longitude", "-34.9"))
+			.andRespond(withSuccess("""
+					{"hourly":{"time":["2026-12-14T00:00"],"precipitation":[4.0]}}
+					""", MediaType.APPLICATION_JSON));
+
+		Map<Long, SerieHoraria> r = provider
+			.chuvaPorBairro(List.of(bairro(1, "torre", -8.047, -34.912), bairro(2, "madalena", -8.054, -34.906)));
+
+		assertThat(r.get(1L).valores()).containsExactly(4.0);
+		assertThat(r.get(2L).valores()).containsExactly(4.0);
 		servidor.verify();
 	}
 

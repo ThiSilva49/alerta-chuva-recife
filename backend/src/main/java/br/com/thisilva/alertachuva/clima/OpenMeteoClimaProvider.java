@@ -1,7 +1,9 @@
 package br.com.thisilva.alertachuva.clima;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -15,7 +17,7 @@ import br.com.thisilva.alertachuva.bairro.Bairro;
 import br.com.thisilva.alertachuva.config.AlertaProperties;
 
 /**
- * Busca chuva e maré na Open-Meteo (gratuita, sem chave). Todos os bairros vão numa
+ * Busca chuva e maré na Open-Meteo (gratuita, sem chave). Todos os pontos vão numa
  * única chamada: a API aceita várias coordenadas separadas por vírgula e devolve uma
  * lista na mesma ordem.
  */
@@ -40,33 +42,56 @@ public class OpenMeteoClimaProvider implements ClimaProvider {
 	record Resposta(Horario hourly) {
 	}
 
+	/**
+	 * A grade da previsão tem uns 10 km, então bairros vizinhos caem no mesmo ponto e
+	 * receberiam a mesma chuva de qualquer jeito. Arredondamos as coordenadas para 0,05°
+	 * (cerca de 5 km, mais fino que a grade) e pedimos cada ponto uma vez só: a Open-Meteo
+	 * conta cada coordenada como um pedido no limite diário.
+	 */
+	static double pontoDaGrade(double grau) {
+		return Math.round(grau * 20) / 20.0;
+	}
+
+	record Ponto(double lat, double lon) {
+	}
+
 	@Override
 	public Map<Long, SerieHoraria> chuvaPorBairro(List<Bairro> bairros) {
 		if (bairros.isEmpty()) {
 			return Map.of();
 		}
-		String lats = bairros.stream().map(b -> String.valueOf(b.getLatitude())).collect(Collectors.joining(","));
-		String lons = bairros.stream().map(b -> String.valueOf(b.getLongitude())).collect(Collectors.joining(","));
+		Map<Ponto, List<Bairro>> porPonto = new LinkedHashMap<>();
+		for (Bairro b : bairros) {
+			Ponto p = new Ponto(pontoDaGrade(b.getLatitude()), pontoDaGrade(b.getLongitude()));
+			porPonto.computeIfAbsent(p, k -> new ArrayList<>()).add(b);
+		}
+		List<Ponto> pontos = new ArrayList<>(porPonto.keySet());
+
+		String lats = pontos.stream().map(p -> String.valueOf(p.lat())).collect(Collectors.joining(","));
+		String lons = pontos.stream().map(p -> String.valueOf(p.lon())).collect(Collectors.joining(","));
 		String url = props.openMeteoUrl() + "?latitude={lat}&longitude={lon}&hourly=precipitation"
 				+ "&past_days=3&forecast_days=2&timezone={tz}";
 
 		List<Resposta> respostas;
-		if (bairros.size() == 1) {
+		if (pontos.size() == 1) {
 			// com uma coordenada só, a API devolve um objeto em vez de lista
 			respostas = List.of(http.get().uri(url, lats, lons, FUSO).retrieve().body(Resposta.class));
 		}
 		else {
 			respostas = List.of(http.get().uri(url, lats, lons, FUSO).retrieve().body(Resposta[].class));
 		}
-		if (respostas.size() != bairros.size()) {
+		if (respostas.size() != pontos.size()) {
 			throw new IllegalStateException(
-					"Open-Meteo devolveu " + respostas.size() + " pontos para " + bairros.size() + " bairros");
+					"Open-Meteo devolveu " + respostas.size() + " pontos para " + pontos.size() + " pedidos");
 		}
 
 		Map<Long, SerieHoraria> porBairro = new HashMap<>();
-		for (int i = 0; i < bairros.size(); i++) {
+		for (int i = 0; i < pontos.size(); i++) {
 			Horario h = respostas.get(i).hourly();
-			porBairro.put(bairros.get(i).getId(), serie(h.time(), h.precipitation()));
+			SerieHoraria serie = serie(h.time(), h.precipitation());
+			for (Bairro b : porPonto.get(pontos.get(i))) {
+				porBairro.put(b.getId(), serie);
+			}
 		}
 		return porBairro;
 	}

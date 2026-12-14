@@ -32,10 +32,10 @@ Open-Meteo Marine   ─┤   Spring Boot (Java 21)                     Next.js +
 | Backend | Java 21, Spring Boot 4, Spring Data JPA, Flyway, RestClient, Bean Validation, SSE |
 | Banco | H2 em arquivo (para rodar sem instalar nada) ou PostgreSQL (perfil `postgres`) |
 | Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4, Leaflet, Recharts |
-| Qualidade | 22 testes (JUnit 5, AssertJ, MockMvc, MockRestServiceServer), ESLint, GitHub Actions |
+| Qualidade | 23 testes (JUnit 5, AssertJ, MockMvc, MockRestServiceServer), ESLint, GitHub Actions |
 | Infra | Docker e Docker Compose |
 
-Todos os bairros vão numa **única chamada** à Open-Meteo (a API aceita várias coordenadas de uma vez). Se a fonte cair, o sistema mantém a última avaliação e mostra o erro em `/api/status`; sem dado de maré, o cálculo segue sem esse agravante.
+Os bairros são agrupados pelo ponto da grade de previsão (cerca de 5 km): os 36 bairros viram 10 pontos, pedidos numa **única chamada** à Open-Meteo. Bairros no mesmo ponto recebem a mesma chuva, que é o que a previsão consegue distinguir. Se a fonte cair, o sistema mantém a última avaliação e mostra o erro em `/api/status`; sem dado de maré, o cálculo segue sem esse agravante.
 
 ## Como o risco é calculado
 
