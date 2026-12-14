@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: "Risco de alagamento e deslizamento por bairro do Recife, a partir da previsão de chuva e da maré.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR" className={`${titulo.variable} ${texto.variable} ${mono.variable} antialiased`}>
       <body>{children}</body>
