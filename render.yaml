@@ -2,12 +2,12 @@
 # As variáveis marcadas com sync: false são preenchidas no painel do Render.
 services:
   - type: web
-    name: alerta-chuva-api
+    name: alerta-chuva-recife-api
     runtime: docker
     rootDir: backend
     dockerfilePath: ./Dockerfile
     plan: free
-    region: oregon
+    region: ohio # oregon dava 429 na Open-Meteo (IP de saída compartilhado)
     healthCheckPath: /actuator/health
     envVars:
       - key: SPRING_PROFILES_ACTIVE
